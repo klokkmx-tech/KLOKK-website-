@@ -9,10 +9,12 @@ import { describe, expect, it } from 'vitest';
 const RAIZ = join(import.meta.dirname, '..');
 const leer = (p: string) => readFileSync(join(RAIZ, p), 'utf8');
 
-/** Archivos rastreados por git (nunca docs/, .env ni node_modules). */
-const rastreados = execSync('git ls-files', { cwd: RAIZ, encoding: 'utf8' })
-  .split('\n')
+/** Incluye archivos nuevos no ignorados y excluye los eliminados del árbol de trabajo. */
+const eliminados = new Set(execSync('git ls-files --deleted -z', { cwd: RAIZ, encoding: 'utf8' }).split('\0').filter(Boolean));
+const rastreados = execSync('git ls-files --cached --others --exclude-standard --deduplicate -z', { cwd: RAIZ, encoding: 'utf8' })
+  .split('\0')
   .filter(Boolean)
+  .filter((f) => !eliminados.has(f))
   .filter((f) => !/\.(png|ico|jpg|jpeg|webp|woff2?|pdf)$/i.test(f));
 
 describe('A23: secretos solo por variables de servidor', () => {
